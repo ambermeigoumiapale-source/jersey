@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jersey Order Tracker</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: sans-serif; background: #f4f6f8; min-height: 100vh; padding: 2rem 1rem; color: #1a1a1a; }
+    h1 { font-size: 20px; font-weight: 600; margin-bottom: 1.5rem; color: #1a1a1a; }
+    .container { max-width: 900px; margin: 0 auto; }
+    .tbl-wrap { overflow-x: auto; background: #fff; border-radius: 12px; border: 1px solid #e0e0e0; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
+    th { background: #f0f2f5; color: #666; font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; padding: 10px 12px; border-bottom: 1px solid #e0e0e0; text-align: left; }
+    td { padding: 9px 12px; border-bottom: 1px solid #f0f0f0; vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #fafafa; }
+    th:nth-child(1) { width: 18%; }
+    th:nth-child(2) { width: 9%; }
+    th:nth-child(3) { width: 10%; }
+    th:nth-child(4) { width: 15%; }
+    th:nth-child(5) { width: 23%; }
+    th:nth-child(6) { width: 25%; }
+    select {
+      font-size: 12px; padding: 5px 8px; border-radius: 8px;
+      border: 1px solid #d0d0d0; background: #fff; color: #1a1a1a;
+      width: 100%; cursor: pointer; outline: none;
+    }
+    select:focus { border-color: #6c63ff; box-shadow: 0 0 0 3px rgba(108,99,255,0.1); }
+    .badge { display: inline-block; font-size: 11px; padding: 2px 9px; border-radius: 99px; font-weight: 600; }
+    .badge-sleeves { background: #dbeafe; color: #1e40af; }
+    .badge-sleeveless { background: #fef3c7; color: #92400e; }
+    .paid-badge { display: inline-block; font-size: 11px; padding: 2px 9px; border-radius: 99px; font-weight: 600; }
+    .status-paid { background: #dcfce7; color: #166534; }
+    .status-unpaid { background: #fee2e2; color: #991b1b; }
+    .status-na { background: #f0f0f0; color: #888; }
+    .summary { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 1.25rem; }
+    .metric { background: #fff; border: 1px solid #e0e0e0; border-radius: 10px; padding: 12px 16px; flex: 1; min-width: 110px; }
+    .metric-label { font-size: 11px; color: #888; margin-bottom: 4px; }
+    .metric-value { font-size: 22px; font-weight: 600; color: #1a1a1a; }
+    .metric-value.green { color: #166534; }
+    .metric-value.red { color: #991b1b; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Jersey Order Tracker</h1>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>No.</th>
+            <th>Size</th>
+            <th>Type</th>
+            <th>Payment</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="summary" id="summary"></div>
+  </div>
+
+  <script>
+    const data = [
+      { name: "Thea", number: 4, size: "XL", type: "Sleeves" },
+      { name: "Marianito", number: 12, size: "M", type: "Sleeves" },
+      { name: "Apale", number: 3, size: "XL", type: "Sleeves" },
+      { name: "Weng", number: 14, size: "XL", type: "Sleeves" },
+      { name: "Ponce", number: 2, size: "M", type: "Sleeveless" },
+      { name: "Lic", number: 18, size: "L", type: "Sleeves" },
+      { name: "Tingson", number: 8, size: "M", type: "Sleeveless" },
+      { name: "Lobitaña", number: 29, size: "XL", type: "Sleeves" },
+      { name: "Nemiaga", number: 25, size: "M", type: "Sleeves" },
+      { name: "Egoy", number: 6, size: "XS", type: "Sleeves" },
+      { name: "Egoy", number: 20, size: "S", type: "Sleeves" },
+      { name: "Tajing", number: 24, size: "8-9 y/o", type: "Sleeveless" },
+    ];
+
+    const state = data.map(() => ({ payment: "", paid: "" }));
+
+    function typeBadge(t) {
+      const cls = t === "Sleeves" ? "badge-sleeves" : "badge-sleeveless";
+      return `<span class="badge ${cls}">${t}</span>`;
+    }
+
+    function render() {
+      const tbody = document.getElementById("tbody");
+      tbody.innerHTML = data.map((r, i) => `
+        <tr>
+          <td style="font-weight:600">${r.name}</td>
+          <td style="color:#888">${r.number}</td>
+          <td>${r.size}</td>
+          <td>${typeBadge(r.type)}</td>
+          <td>
+            <select onchange="setState(${i},'payment',this.value)">
+              <option value="" ${!state[i].payment ? 'selected' : ''}>— Select —</option>
+              <option value="gcash" ${state[i].payment==='gcash' ? 'selected' : ''}>GCash</option>
+              <option value="cash" ${state[i].payment==='cash' ? 'selected' : ''}>Cash</option>
+            </select>
+          </td>
+          <td>
+            <select onchange="setState(${i},'paid',this.value)">
+              <option value="" ${!state[i].paid ? 'selected' : ''}>— Select —</option>
+              <option value="paid" ${state[i].paid==='paid' ? 'selected' : ''}>Paid</option>
+              <option value="unpaid" ${state[i].paid==='unpaid' ? 'selected' : ''}>Not paid</option>
+            </select>
+          </td>
+        </tr>
+      `).join("");
+
+      const total = data.length;
+      const paidCount = state.filter(s => s.paid === "paid").length;
+      const unpaidCount = state.filter(s => s.paid === "unpaid").length;
+      const gcash = state.filter(s => s.payment === "gcash").length;
+      const cash = state.filter(s => s.payment === "cash").length;
+
+      document.getElementById("summary").innerHTML = `
+        <div class="metric"><div class="metric-label">Total orders</div><div class="metric-value">${total}</div></div>
+        <div class="metric"><div class="metric-label">Paid</div><div class="metric-value green">${paidCount}</div></div>
+        <div class="metric"><div class="metric-label">Not paid</div><div class="metric-value red">${unpaidCount}</div></div>
+        <div class="metric"><div class="metric-label">Via GCash</div><div class="metric-value">${gcash}</div></div>
+        <div class="metric"><div class="metric-label">Via Cash</div><div class="metric-value">${cash}</div></div>
+      `;
+    }
+
+    function setState(i, key, val) {
+      state[i][key] = val;
+      render();
+    }
+
+    render();
+  </script>
+</body>
+</html>
